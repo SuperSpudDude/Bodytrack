@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0E2A2E">
+<title>Contour — Body Measurement Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">＋</span>
+    <span class="brand-text">CONTOUR</span>
+  </div>
+  <div class="unit-toggle" id="unitToggle" role="group" aria-label="Units">
+    <button class="unit-btn active" data-unit="cm">cm</button>
+    <button class="unit-btn" data-unit="in">in</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-view="measure" role="tab" aria-selected="true">Measure</button>
+  <button class="tab" data-view="trends" role="tab" aria-selected="false">Trends</button>
+  <button class="tab" data-view="log" role="tab" aria-selected="false">Log</button>
+</nav>
+
+<main id="view-measure" class="view active">
+  <p class="view-sub">Tap a marker to record today's measurement.</p>
+
+  <div class="figure-wrap">
+    <svg id="bodyFigure" viewBox="0 0 300 620" class="body-figure" aria-label="Human body outline with measurement markers">
+      <!-- soft anatomical guide lines -->
+      <defs>
+        <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1C4A4F"/>
+          <stop offset="1" stop-color="#0E2A2E"/>
+        </linearGradient>
+      </defs>
+
+      <!-- body silhouette -->
+      <path class="silhouette" d="
+        M150,18
+        C168,18 180,32 180,52
+        C180,64 176,72 170,78
+        C182,86 196,96 202,116
+        C210,142 212,176 210,210
+        C222,214 230,224 230,238
+        L226,332
+        C225,344 216,350 206,348
+        L198,250
+        C196,272 196,300 200,330
+        C206,372 214,408 214,440
+        C214,470 208,498 204,520
+        C214,524 220,534 218,546
+        L214,594
+        C213,604 204,610 196,606
+        L186,548
+        C182,520 178,492 176,464
+        C174,486 172,512 168,540
+        L172,598
+        C172,608 162,613 154,608
+        L148,540
+        C146,508 146,476 150,444
+        C146,476 142,508 138,540
+        L132,608
+        C124,613 114,608 114,598
+        L118,540
+        C114,512 112,486 110,464
+        C108,492 104,520 100,548
+        L90,606
+        C82,610 73,604 72,594
+        L68,546
+        C66,534 72,524 82,520
+        C78,498 72,470 72,440
+        C72,408 80,372 86,330
+        C90,300 90,272 88,250
+        L80,348
+        C70,350 61,344 60,332
+        L56,238
+        C56,224 64,214 76,210
+        C74,176 76,142 84,116
+        C90,96 104,86 116,78
+        C110,72 106,64 106,52
+        C106,32 118,18 150,18 Z
+      " fill="url(#bodyGrad)" stroke="#2E6A6E" stroke-width="1.5"/>
+
+      <!-- measurement guide rings -->
+      <ellipse class="guide-ring" cx="150" cy="108" rx="34" ry="11"/>
+      <ellipse class="guide-ring" cx="150" cy="206" rx="58" ry="14"/>
+      <ellipse class="guide-ring" cx="150" cy="258" rx="62" ry="15"/>
+
+      <!-- connector lines to labels -->
+      <line class="connector" x1="184" y1="108" x2="240" y2="92"/>
+      <line class="connector" x1="208" y1="206" x2="252" y2="206"/>
+      <line class="connector" x1="212" y1="258" x2="252" y2="282"/>
+
+      <!-- markers -->
+      <circle class="marker" data-key="neck" cx="150" cy="108" r="13"/>
+      <circle class="marker" data-key="midsection" cx="150" cy="206" r="13"/>
+      <circle class="marker" data-key="waist" cx="150" cy="258" r="13"/>
+    </svg>
+
+    <!-- floating value chips, positioned via JS-friendly CSS classes -->
+    <button class="chip chip-neck" data-key="neck">
+      <span class="chip-label">Neck</span>
+      <span class="chip-value" id="val-neck">—</span>
+    </button>
+    <button class="chip chip-midsection" data-key="midsection">
+      <span class="chip-label">Mid-section</span>
+      <span class="chip-value" id="val-midsection">—</span>
+    </button>
+    <button class="chip chip-waist" data-key="waist">
+      <span class="chip-label">Waist</span>
+      <span class="chip-value" id="val-waist">—</span>
+    </button>
+  </div>
+
+  <button class="save-bar" id="saveAllBtn">Save today's entry</button>
+</main>
+
+<main id="view-trends" class="view">
+  <p class="view-sub">Progress over time.</p>
+  <div class="metric-filter" id="metricFilter">
+    <button class="metric-btn active" data-key="neck">Neck</button>
+    <button class="metric-btn" data-key="midsection">Mid-section</button>
+    <button class="metric-btn" data-key="waist">Waist</button>
+    <button class="metric-btn" data-key="all">All</button>
+  </div>
+  <div class="chart-card">
+    <canvas id="trendChart" width="600" height="360"></canvas>
+    <p class="empty-state" id="chartEmpty">No data yet — record your first measurement on the Measure tab.</p>
+  </div>
+  <div class="stats-row" id="statsRow"></div>
+</main>
+
+<main id="view-log" class="view">
+  <p class="view-sub">All recorded entries.</p>
+  <div id="logList" class="log-list"></div>
+  <p class="empty-state" id="logEmpty">Nothing logged yet.</p>
+</main>
+
+<!-- entry modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h2 id="modalTitle">Neck</h2>
+    <p class="modal-sub" id="modalSub">Enter today's measurement</p>
+    <div class="modal-input-row">
+      <input type="number" inputmode="decimal" step="0.1" id="modalInput" placeholder="0.0">
+      <span class="modal-unit" id="modalUnit">cm</span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="modalCancel">Cancel</button>
+      <button class="btn-primary" id="modalSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
